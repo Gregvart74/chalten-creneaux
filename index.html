@@ -143,9 +143,19 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 .why .rule{color:var(--muted);font-family:var(--f-body);font-weight:400;white-space:normal}
 .why tr.info th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-top:10px}
 @media (max-width:599px){.why .rule{display:none}}
-.tip{position:fixed;z-index:5;pointer-events:none;background:var(--fg);color:var(--bg);font-family:var(--f-mono);font-size:12px;line-height:1.5;
-  padding:7px 9px;border-radius:7px;box-shadow:0 4px 14px #0003;white-space:nowrap;font-variant-numeric:tabular-nums;display:none}
-.tip b{font-family:var(--f-body)}
+/* Values under the cursor: fixed cells above each chart, never on top of it */
+.ro{margin:6px 0 8px;font-size:12px;color:var(--muted)}
+.ro-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;font-weight:700;font-size:13px;color:var(--fg);margin-bottom:4px}
+.ro-t small{font-weight:400;font-size:12px;color:var(--muted)}
+.ro-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:5px 12px}
+@media (max-width:599px){.ro-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}}
+.ro-g div{min-width:0}
+.ro-g span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ro-g b{display:block;font-family:var(--f-mono);font-size:14px;font-weight:600;color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ro-g i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px;background:var(--c)}
+.ro-g i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 6px)}
+.ro-g i.dot{background:repeating-linear-gradient(90deg,var(--c) 0 2px,transparent 2px 4px)}
+.ro-g i.zone{height:9px}
 .leg-full{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 24px;margin-top:10px}
 .leg-full h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 6px;font-weight:600}
 .leg-full p{margin:0 0 6px;font-size:13px;color:var(--muted);line-height:1.4;padding-left:28px;text-indent:-28px}
@@ -167,6 +177,9 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 .day.no{background:var(--no-bg)} .day.no .v{color:var(--no)}
 svg{display:block;width:100%;height:auto;touch-action:pan-y}
 svg text{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+svg .cur{pointer-events:none}
+svg .cur-t{fill:var(--bg);font-weight:600}
+.panel svg{cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);margin-top:6px}
 .legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .legend i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
@@ -258,12 +271,7 @@ details.leg>summary{font-size:13px;color:var(--muted);justify-content:flex-start
 
   <section class="panel">
     <h2>Vent en altitude et pression</h2>
-    <div class="legend">
-      <span><i style="background:var(--w700);height:4px"></i>Vent ~3000 m (700 mb)</span>
-      <span><i style="background:var(--w850)"></i>Vent ~1500 m (850 mb)</span>
-      <span><i class="dash" style="--c:var(--press)"></i>Pression (hPa, échelle de droite)</span>
-      <span><i class="dot" style="--c:var(--alt)"></i><span id="leg-alt">700 mb autre modèle</span></span>
-    </div>
+    <div class="ro" id="ro-wind"></div>
     <svg id="c-wind" viewBox="0 0 1000 300" role="img" aria-label="Vent à 700 mb et 850 mb, pression au niveau de la mer"></svg>
     <details class="fold leg"><summary>Légende du graphe</summary>
     <div class="leg-full">
@@ -272,7 +280,7 @@ details.leg>summary{font-size:13px;color:var(--muted);justify-content:flex-start
         <p><i style="background:var(--w700);height:4px"></i><b>700 mb, ~3000 m</b> — vent au massif, niveau des voies. Sert au verdict et aux bandes de couleur.</p>
         <p><i style="background:var(--w850)"></i><b>850 mb, ~1500 m</b> — vent à mi-hauteur, niveau des approches et des cols. S'il est déjà fort, la vallée souffle aussi.</p>
         <p><i class="dot" style="--c:var(--alt)"></i><b id="leg-alt2">700 mb autre modèle</b> — même vent au massif vu par l'autre modèle. Écart important = prévision incertaine.</p>
-        <p><i class="dash" style="--c:var(--press)"></i><b>Pression au niveau de la mer</b> (hPa, échelle de droite). Au-dessus de 1020 et en hausse : bon signe. Les rafales au sol restent dans la bulle du curseur.</p>
+        <p><i class="dash" style="--c:var(--press)"></i><b>Pression au niveau de la mer</b> (hPa, échelle de droite). Au-dessus de 1020 et en hausse : bon signe. Les rafales au sol sont dans les valeurs au-dessus du graphe.</p>
       </div>
       <div>
         <h3>Fonds et repères</h3>
@@ -280,7 +288,7 @@ details.leg>summary{font-size:13px;color:var(--muted);justify-content:flex-start
         <p><i class="zone" style="background:var(--warn-bg)"></i><b>Orange</b> — <span class="th-ok">40</span> à <span class="th-max">60</span> km/h : limite.</p>
         <p><i class="zone" style="background:var(--no-bg)"></i><b>Rouge</b> — plus de <span class="th-max">60</span> km/h : non. Réglables dans « Seuils et lecture ».</p>
         <p><i class="vline dot"></i><b>Pointillé vertical</b> — maintenant.</p>
-        <p><i class="vline"></i><b>Trait vertical plein</b> — curseur : les valeurs s'affichent dans la bulle.</p>
+        <p><i class="vline"></i><b>Trait vertical plein</b> — curseur : touchez ou glissez sur un graphe, les valeurs s'affichent au-dessus.</p>
         <p><i class="vline thin"></i><b>Traits fins</b> — minuit, début de chaque jour.</p>
       </div>
     </div>
@@ -289,9 +297,8 @@ details.leg>summary{font-size:13px;color:var(--muted);justify-content:flex-start
 
   <section class="panel">
     <details class="fold"><summary><h2>Température, point de rosée, humidité</h2></summary>
+    <div class="ro" id="ro-hum"></div>
     <div class="legend">
-      <span><i style="background:var(--t)"></i>Température 2 m</span>
-      <span><i style="background:var(--td)"></i>Point de rosée</span>
       <span><i style="background:var(--gap);height:10px"></i>Écart T − Td : plus la bande est étroite, plus l'air est humide</span>
       <span><i style="background:var(--no-bg);height:10px"></i>Écart &lt; 2 °C : saturé (brume, nuages bas)</span>
     </div>
@@ -304,12 +311,10 @@ details.leg>summary{font-size:13px;color:var(--muted);justify-content:flex-start
 
   <section class="panel">
     <details class="fold"><summary><h2>Ciel, précipitations, verdict</h2></summary>
+    <div class="ro" id="ro-sky"></div>
     <svg id="c-sky" viewBox="0 0 1000 200" role="img" aria-label="Nuages, précipitations et verdict horaire"></svg>
     <div class="legend">
-      <span><i style="background:var(--cloud);height:10px"></i>Nuages moyens</span>
-      <span><i style="background:var(--fg);height:2px"></i>Nuages bas</span>
-      <span><i style="background:var(--rain);height:10px"></i>Précip. (mm/h)</span>
-      <span>Bande : verdict heure par heure (vent + humidité, le plus prudent des 2 modèles)</span>
+      <span>Bande : verdict heure par heure (vent + précipitations, le plus prudent des 2 modèles)</span>
     </div>
     </details>
   </section>
@@ -359,7 +364,6 @@ details.leg>summary{font-size:13px;color:var(--muted);justify-content:flex-start
     </details>
   </section>
 
-  <div class="tip" id="tip" role="status"></div>
 
   <section class="panel">
     <details>
@@ -602,7 +606,7 @@ function drawWind(){
   line(svg,o.wind_speed_700hPa,Y,{stroke:"var(--alt)","stroke-width":1.3,"stroke-dasharray":"1.5 3.5","stroke-linecap":"round",opacity:.85});
   line(svg,d.wind_speed_850hPa,Y,{stroke:"var(--w850)","stroke-width":2});
   line(svg,d.wind_speed_700hPa,Y,{stroke:"var(--w700)","stroke-width":2.8});
-  hover(svg,H,top,bot);
+  hover(svg,H,top,bot,[[d.pressure_msl,P,"press"],[o.wind_speed_700hPa,Y,"alt"],[d.wind_speed_850hPa,Y,"w850"],[d.wind_speed_700hPa,Y,"w700"]]);
 }
 // Relative humidity from T and Td (Magnus formula, over water), in %
 function rh(t,td){if(t==null||td==null)return null;const f=v=>Math.exp(17.625*v/(243.04+v));return Math.min(100,Math.round(100*f(td)/f(t)))}
@@ -627,7 +631,7 @@ function drawHum(){
   band(svg,d.temperature_2m,d.dew_point_2m,Y,{fill:"var(--gap)"});
   line(svg,d.dew_point_2m,Y,{stroke:"var(--td)","stroke-width":2.2});
   line(svg,d.temperature_2m,Y,{stroke:"var(--t)","stroke-width":2.4});
-  hover(svg,H,top,bot);
+  hover(svg,H,top,bot,[[d.dew_point_2m,Y,"td"],[d.temperature_2m,Y,"t"]]);
 }
 // Narrow strip under the T / Td chart: relative humidity 0–100 %
 function drawRH(){
@@ -640,7 +644,7 @@ function drawRH(){
   band(svg,h,h.map(()=>0),Y,{fill:"var(--rh)",opacity:.12});
   line(svg,ho,Y,{stroke:"var(--alt)","stroke-width":1.2,"stroke-dasharray":"3 3",opacity:.7});
   line(svg,h,Y,{stroke:"var(--rh)","stroke-width":2});
-  hover(svg,H,top,bot);
+  hover(svg,H,top,bot,[[h,Y,"rh"]]);
 }
 function drawSky(){
   const svg=$("c-sky");svg.innerHTML="";const H=W<600?170:200;size(svg,H);const top=8,bot=40,d=S.data.m[S.model],[a,b]=view();
@@ -653,36 +657,72 @@ function drawSky(){
     const v0=hourVerdict(d,i),v1=hourVerdict(S.data.m[other(S.model)],i),v=v0==null?v1:v1==null?v0:Math.max(v0,v1);if(v!=null)el("rect",{x:x(i)-w/2,y:H-bot+20,width:w+.4,height:10,fill:"var(--"+CLS[v]+")"},svg);
   }
   line(svg,d.cloud_cover_low,Y,{stroke:"var(--fg)","stroke-width":1.3,opacity:.8});
-  hover(svg,H,top,bot);
+  hover(svg,H,top,bot,[[d.cloud_cover_mid,Y,"cloud"],[d.cloud_cover_low,Y,"fg"]]);
 }
-let cursorLines=[];
-function hover(svg,H,top,bot){
-  const g=el("line",{y1:top,y2:H-bot,stroke:"var(--fg)","stroke-width":1,opacity:0},svg);cursorLines.push(g);
-  const pick=e=>{const r=svg.getBoundingClientRect();const px=(e.clientX-r.left)/r.width*W;const [a,b]=view();
-    let i=Math.round(a+(px-L)/(R-L)*(b-a));i=Math.max(a,Math.min(b,i));showAt(i,e.clientX,e.clientY)};
-  svg.addEventListener("pointermove",pick);svg.addEventListener("pointerdown",pick);
-  svg.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")$("tip").style.display="none"});
+let cursors=[];
+// Each chart keeps its own scale: margins differ between charts, so the shared L/R/W only hold while drawing.
+// pts: the curves that get a dot at the cursor, as [values, Y scale, color token]
+function hover(svg,H,top,bot,pts){
+  const w=W,l=L,r=R,[a,b]=view(),x=i=>l+(r-l)*(i-a)/(b-a);
+  const g=el("g",{class:"cur",display:"none"},svg);
+  const ln=el("line",{y1:top,y2:H-bot+2,stroke:"var(--fg)","stroke-width":1.6},g);
+  const dots=pts.map(([arr,Y,col])=>({arr,Y,c:el("circle",{r:4.5,fill:`var(--${col})`,stroke:"var(--panel)","stroke-width":1.5},g)}));
+  const LW=84,box=el("rect",{y:H-bot+2,width:LW,height:17,rx:4,fill:"var(--fg)"},g),txt=el("text",{y:H-bot+14.5,"text-anchor":"middle",class:"cur-t"},g);
+  cursors.push(i=>{
+    if(!inView(i)){g.setAttribute("display","none");return}
+    const X=x(i),bx=Math.max(l,Math.min(r-LW,X-LW/2)),T=S.data.time[i];
+    ln.setAttribute("x1",X);ln.setAttribute("x2",X);box.setAttribute("x",bx);txt.setAttribute("x",bx+LW/2);
+    txt.textContent=`${JOURS[new Date(T.slice(0,10)+"T12:00:00Z").getUTCDay()]} ${+T.slice(8,10)} · ${T.slice(11,13)}h`;
+    dots.forEach(({arr,Y,c})=>{const v=arr[i];c.setAttribute("display",v==null?"none":"inline");if(v!=null){c.setAttribute("cx",X);c.setAttribute("cy",Y(v))}});
+    g.setAttribute("display","inline");
+  });
+  const pick=e=>{const q=svg.getBoundingClientRect(),px=(e.clientX-q.left)/q.width*w;
+    showAt(Math.max(a,Math.min(b,Math.round(a+(px-l)/(r-l)*(b-a)))))};
+  // Mouse: follow. Finger: tap or slide sideways; a vertical swipe scrolls the page and leaves the cursor alone
+  let x0=0,y0=0;
+  svg.onpointerdown=e=>{x0=e.clientX;y0=e.clientY};
+  svg.onpointermove=e=>{const dx=Math.abs(e.clientX-x0);if(e.pointerType==="mouse"||(dx>6&&dx>Math.abs(e.clientY-y0)))pick(e)};
+  svg.onclick=e=>{pick(e);keepInView(svg)};
 }
-function showAt(i,cx,cy){
-  const x=xs();cursorLines=cursorLines.filter(l=>l.isConnected);cursorLines.forEach(l=>{l.setAttribute("x1",x(i));l.setAttribute("x2",x(i));l.setAttribute("opacity",.45)});
+// After a tap: scroll only if the chart or its values are cut off, and only when both fit on screen
+function keepInView(svg){
+  const t=svg.closest(".panel").querySelector(".ro").getBoundingClientRect().top,b=svg.getBoundingClientRect().bottom,m=8;
+  if(b-t>innerHeight-2*m)return;
+  const dy=t<m?t-m:b>innerHeight-m?b-innerHeight+m:0;
+  if(dy)scrollBy({top:dy,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+function drawCursor(){if(S.cur!=null)cursors.forEach(f=>f(S.cur))}
+function showAt(i){
+  S.cur=i;drawCursor();readout();
   if(S.syn&&i!==S.synI)drawSyn(i);
   if(i!==S.v3i){S.v3i=i;v3Update()}
-  const d=S.data.m[S.model],o=S.data.m[other(S.model)],T=S.data.time[i],dt=new Date(T.slice(0,10)+"T12:00:00Z");
-  const card=v=>v==null?"":["N","NE","E","SE","S","SO","O","NO"][Math.round(v/45)%8];const f=v=>v==null?"–":Math.round(v);const f1=v=>v==null?"–":(Math.round(v*10)/10);
-  const sp=(d.temperature_2m[i]!=null&&d.dew_point_2m[i]!=null)?f1(d.temperature_2m[i]-d.dew_point_2m[i]):"–";
-  const p=d.pressure_msl[i],pp=d.pressure_msl[Math.max(0,i-6)],tr=p!=null&&pp!=null?(p-pp>1?" ↑":p-pp<-1?" ↓":" →"):"";
-  const tip=$("tip");
-  tip.innerHTML=`<b>${JOURS[dt.getUTCDay()]} ${T.slice(8,10)}/${T.slice(5,7)} · ${T.slice(11,13)}h</b><br>
-Vent 3000 m  ${f(d.wind_speed_700hPa[i])} km/h ${card(d.wind_direction_700hPa[i])}  <span style="opacity:.7">(${other(S.model).toUpperCase()} ${f(o.wind_speed_700hPa[i])})</span><br>
-Vent 1500 m  ${f(d.wind_speed_850hPa[i])} km/h<br>
-Rafales sol  ${f(d.vg[i])} km/h<br>
-Pression     ${f(p)} hPa${tr}<br>
-T ${f1(d.temperature_2m[i])}° · Td ${f1(d.dew_point_2m[i])}° · écart ${sp}° · humidité ${f(rh(d.temperature_2m[i],d.dew_point_2m[i]))} %<br>
-Précip ${f1(d.precipitation[i])} mm<br>
-Iso 0° ${f(d.freezing_level_height[i]??o.freezing_level_height[i])} m · nuages ${f(d.cloud_cover_mid[i])} %`.replace(/  +/g,m=>"&nbsp;".repeat(m.length));
-  if(cx!=null){tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;
-    let lx=cx+14;if(lx+w>innerWidth-8)lx=cx-w-14;if(lx<8)lx=8;let ly=cy-h-14;if(ly<8)ly=cy+18;
-    tip.style.left=lx+"px";tip.style.top=ly+"px"}
+}
+// Values at the cursor, or at the current hour until a chart is touched
+function readout(){
+  const D=S.data,now=new Date(new Date().toLocaleString("en-US",{timeZone:TZ}));
+  let i=S.cur;if(i==null){const n=D.time.findIndex(t=>new Date(t+":00")>now);i=n<0?D.time.length-1:Math.max(0,n-1)}
+  const d=D.m[S.model],o=D.m[other(S.model)],T=D.time[i],dt=new Date(T.slice(0,10)+"T12:00:00Z");
+  const f=v=>v==null?"–":Math.round(v),f1=v=>v==null?"–":(Math.round(v*10)/10).toLocaleString("fr-FR");
+  const card=v=>v==null?"":["N","NE","E","SE","S","SO","O","NO"][Math.round(v/45)%8];
+  const t=d.temperature_2m[i],td=d.dew_point_2m[i],p=d.pressure_msl[i],pp=d.pressure_msl[Math.max(0,i-6)];
+  const tr=p!=null&&pp!=null?(p-pp>1?" ↑":p-pp<-1?" ↓":" →"):"";
+  const head=`<div class="ro-t">${JOURS[dt.getUTCDay()]} ${T.slice(8,10)}/${T.slice(5,7)} · ${T.slice(11,13)}h${S.cur==null?" <small>maintenant · touchez le graphe</small>":""}</div>`;
+  const c=(lbl,val,col,kind)=>`<div><span>${col?`<i class="${kind||""}" style="--c:var(--${col})"></i>`:""}${lbl}</span><b>${val}</b></div>`;
+  const put=(id,cells)=>{$(id).innerHTML=head+`<div class="ro-g">${cells.join("")}</div>`};
+  put("ro-wind",[
+    c("3000 m",`${f(d.wind_speed_700hPa[i])} km/h ${card(d.wind_direction_700hPa[i])}`,"w700"),
+    c("1500 m",`${f(d.wind_speed_850hPa[i])} km/h`,"w850"),
+    c("Pression",`${f(p)} hPa${tr}`,"press","dash"),
+    c(`3000 m ${other(S.model).toUpperCase()}`,`${f(o.wind_speed_700hPa[i])} km/h`,"alt","dot"),
+    c("Rafales sol",`${f(d.vg[i])} km/h`)]);
+  put("ro-hum",[
+    c("Température",`${f1(t)} °C`,"t"),c("Pt de rosée",`${f1(td)} °C`,"td"),
+    c("Écart",t==null||td==null?"–":`${f1(t-td)} °C`,"gap","zone"),
+    c("Humidité",`${f(rh(t,td))} %`,"rh"),
+    c("Iso 0°",`${f(d.freezing_level_height[i]??o.freezing_level_height[i])} m`)]);
+  put("ro-sky",[
+    c("Nuages moy.",`${f(d.cloud_cover_mid[i])} %`,"cloud","zone"),c("Nuages bas",`${f(d.cloud_cover_low[i])} %`,"fg"),
+    c("Précip.",`${f1(d.precipitation[i])} mm/h`,"rain","zone")]);
 }
 
 function drawDays(){
@@ -741,19 +781,19 @@ function drawLinks(){
 }
 function render(suffix){
   if(!S.data)return;
-  cursorLines=[];W=Math.max(300,Math.round($("c-wind").parentElement.clientWidth-24));
+  cursors=[];W=Math.max(300,Math.round($("c-wind").parentElement.clientWidth-24));
   const age=Math.round((Date.now()-S.fetched)/60000);
   $("meta").textContent=`${spot().name} · ${S.model.toUpperCase()} · point modèle ${Math.round(S.data.elev)} m · MAJ il y a ${age<60?age+" min":Math.round(age/60)+" h"}${suffix||""}`;
   $("m-gfs").setAttribute("aria-pressed",S.model==="gfs");$("m-ecmwf").setAttribute("aria-pressed",S.model==="ecmwf");
-  $("leg-alt").textContent=`700 mb ${other(S.model).toUpperCase()}`;$("leg-alt2").textContent=`700 mb ${other(S.model).toUpperCase()} (autre modèle)`;
+  $("leg-alt2").textContent=`700 mb ${other(S.model).toUpperCase()} (autre modèle)`;
   document.querySelectorAll(".th-ok").forEach(e=>e.textContent=S.th.ok);document.querySelectorAll(".th-max").forEach(e=>e.textContent=S.th.max);
-  drawDays();drawWind();drawHum();drawRH();drawSky();drawLinks();drawSyn();v3Update();
+  drawDays();drawWind();drawHum();drawRH();drawSky();drawCursor();readout();drawLinks();drawSyn();v3Update();
 }
 
 // ---------- controls ----------
 SPOTS.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.name;$("spot").appendChild(o)});
 $("spot").value=S.spot;
-$("spot").onchange=e=>{S.spot=e.target.value;S.range=null;S.data=null;savePrefs();load()};
+$("spot").onchange=e=>{S.spot=e.target.value;S.range=null;S.cur=null;S.data=null;savePrefs();load()};
 $("m-gfs").onclick=()=>{S.model="gfs";savePrefs();render()};
 $("m-ecmwf").onclick=()=>{S.model="ecmwf";savePrefs();render()};
 $("refresh").onclick=()=>{load(true);loadSyn(true)};
@@ -761,7 +801,6 @@ $("windy-d").ontoggle=e=>{const b=$("windy-box");if(e.target.open&&!b.firstChild
 // Phone: secondary panels start folded; redraw charts when a panel opens (hidden svgs have no width)
 const PHONE=matchMedia("(max-width:599px)").matches;
 document.querySelectorAll("details.fold").forEach(d=>{d.open=!PHONE;d.addEventListener("toggle",()=>{if(d.open)render()})});
-document.addEventListener("pointerdown",e=>{if(!e.target.closest("svg"))$("tip").style.display="none"});
 // ---------- 3D view: loaded when its panel comes on screen; follows the selected day, the hour slider and the chart cursor ----------
 let V3=null,v3Loading=false,v3Play=0;
 function v3Index(){const D=S.data;if(!D)return -1;
