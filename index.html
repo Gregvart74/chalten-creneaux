@@ -170,6 +170,7 @@ svg text{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);margin-top:6px}
 .legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .legend i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+.legend i.dot,.leg-full i.dot{background:repeating-linear-gradient(90deg,var(--c) 0 2px,transparent 2px 5px)}
 .legend+svg{margin-top:6px}
 h2.sub{margin:10px 0 2px;font-size:12px}
 .links{display:flex;flex-wrap:wrap;gap:8px}
@@ -256,26 +257,22 @@ details.leg>summary{font-size:13px;color:var(--muted);justify-content:flex-start
   <section class="panel"><div class="why" id="why"></div></section>
 
   <section class="panel">
-    <h2>Vent par niveau</h2>
+    <h2>Vent en altitude et pression</h2>
     <div class="legend">
-      <span><i style="background:var(--w700);height:4px"></i>700 mb · ~3000 m</span>
-      <span><i style="background:var(--w850)"></i>850 mb · ~1500 m</span>
-      <span><i style="background:var(--up)"></i>Rafales au sol (village)</span>
-      <span><i class="dash" style="--c:var(--alt)"></i><span id="leg-alt">700 mb autre modèle</span></span>
+      <span><i style="background:var(--w700);height:4px"></i>Vent ~3000 m (700 mb)</span>
+      <span><i style="background:var(--w850)"></i>Vent ~1500 m (850 mb)</span>
+      <span><i class="dash" style="--c:var(--press)"></i>Pression (hPa, échelle de droite)</span>
+      <span><i class="dot" style="--c:var(--alt)"></i><span id="leg-alt">700 mb autre modèle</span></span>
     </div>
-    <svg id="c-wind" viewBox="0 0 1000 300" role="img" aria-label="Vent à 700 mb, 850 mb et au sol"></svg>
-    <h2 class="sub">Pression au niveau de la mer</h2>
-    <svg id="c-press" viewBox="0 0 1000 110" role="img" aria-label="Pression au niveau de la mer"></svg>
-    <details class="fold leg"><summary>Légende des graphes</summary>
+    <svg id="c-wind" viewBox="0 0 1000 300" role="img" aria-label="Vent à 700 mb et 850 mb, pression au niveau de la mer"></svg>
+    <details class="fold leg"><summary>Légende du graphe</summary>
     <div class="leg-full">
       <div>
         <h3>Vent (km/h)</h3>
         <p><i style="background:var(--w700);height:4px"></i><b>700 mb, ~3000 m</b> — vent au massif, niveau des voies. Sert au verdict et aux bandes de couleur.</p>
         <p><i style="background:var(--w850)"></i><b>850 mb, ~1500 m</b> — vent à mi-hauteur, niveau des approches et des cols. S'il est déjà fort, la vallée souffle aussi.</p>
-        <p><i style="background:var(--up)"></i><b>Rafales au sol, El Chaltén</b> — vent en bas (village, 10 m). Les modèles lissent la vallée : à lire comme une tendance.</p>
-        <p><i class="dash" style="--c:var(--alt)"></i><b id="leg-alt2">700 mb autre modèle</b> — même vent au massif vu par l'autre modèle. Écart important = prévision incertaine.</p>
-        <h3>Pression (hPa)</h3>
-        <p><i style="background:var(--press)"></i><b>Pression au niveau de la mer</b>. Au-dessus de 1020 (zone verte) et en hausse : bon signe. Le trait fin marque 1013.</p>
+        <p><i class="dot" style="--c:var(--alt)"></i><b id="leg-alt2">700 mb autre modèle</b> — même vent au massif vu par l'autre modèle. Écart important = prévision incertaine.</p>
+        <p><i class="dash" style="--c:var(--press)"></i><b>Pression au niveau de la mer</b> (hPa, échelle de droite). Au-dessus de 1020 et en hausse : bon signe. Les rafales au sol restent dans la bulle du curseur.</p>
       </div>
       <div>
         <h3>Fonds et repères</h3>
@@ -563,7 +560,7 @@ function mainReason(dy){ // worst criterion; wind first on ties
 
 // ---------- charts ----------
 let W=1000,L=40,R=958;
-function size(svg,H){W=Math.max(300,Math.round(svg.parentElement.clientWidth-24));L=38;R=W-8;svg.setAttribute('viewBox',`0 0 ${W} ${H}`)}
+function size(svg,H){W=Math.max(300,Math.round(svg.parentElement.clientWidth-24));L=38;R=W-(svg.id==='c-wind'?42:8);svg.setAttribute('viewBox',`0 0 ${W} ${H}`)}
 function view(){const n=S.data.time.length;const r=S.range||[0,n-1];return r}
 function xs(){const [a,b]=view();return i=>L+(R-L)*(i-a)/(b-a)}
 const inView=i=>{const [a,b]=view();return i>=a&&i<=b};
@@ -590,33 +587,21 @@ function axis(svg,vals,Y,side,fmt){vals.forEach(v=>{const t=el("text",{x:side===
 function drawWind(){
   const svg=$("c-wind");svg.innerHTML="";const H=W<600?240:300;size(svg,H);const top=8,bot=22,d=S.data.m[S.model],o=S.data.m[other(S.model)];
   const [a,b]=view();
-  const wmax=Math.max(70,...[d.wind_speed_700hPa,o.wind_speed_700hPa,d.wind_speed_850hPa,d.vg].flatMap(s=>s.slice(a,b+1)).filter(v=>v!=null))+5;
+  const wmax=Math.max(70,...[d.wind_speed_700hPa,o.wind_speed_700hPa,d.wind_speed_850hPa].flatMap(s=>s.slice(a,b+1)).filter(v=>v!=null))+5;
   const Y=v=>top+(H-top-bot)*(1-v/wmax);
+  const ps=d.pressure_msl.slice(a,b+1).filter(v=>v!=null);const pmin=Math.floor(Math.min(...ps)/5)*5-5,pmax=Math.ceil(Math.max(...ps)/5)*5+5;
+  const P=v=>top+(H-top-bot)*(1-(v-pmin)/(pmax-pmin));
   const th=S.th;
   el("rect",{x:L,y:Y(th.ok),width:R-L,height:Y(0)-Y(th.ok),fill:"var(--go-bg)"},svg);
   el("rect",{x:L,y:Y(th.max),width:R-L,height:Y(th.ok)-Y(th.max),fill:"var(--warn-bg)"},svg);
   el("rect",{x:L,y:top,width:R-L,height:Y(th.max)-top,fill:"var(--no-bg)"},svg);
   grid(svg,H,top,bot);
   const step=wmax>120?20:10,ticks=[];for(let v=0;v<=wmax;v+=step)ticks.push(v);axis(svg,ticks,Y,"l");
-  line(svg,o.wind_speed_700hPa,Y,{stroke:"var(--alt)","stroke-width":1.3,"stroke-dasharray":"3 3",opacity:.85});
-  line(svg,d.vg,Y,{stroke:"var(--up)","stroke-width":1.8});
+  const pt=[];for(let v=pmin;v<=pmax;v+=10)pt.push(v);axis(svg,pt,P,"r");
+  line(svg,d.pressure_msl,P,{stroke:"var(--press)","stroke-width":1.6,"stroke-dasharray":"6 4"});
+  line(svg,o.wind_speed_700hPa,Y,{stroke:"var(--alt)","stroke-width":1.3,"stroke-dasharray":"1.5 3.5","stroke-linecap":"round",opacity:.85});
   line(svg,d.wind_speed_850hPa,Y,{stroke:"var(--w850)","stroke-width":2});
   line(svg,d.wind_speed_700hPa,Y,{stroke:"var(--w700)","stroke-width":2.8});
-  hover(svg,H,top,bot);
-}
-// Narrow strip under the wind chart: pressure on its own scale, no more second axis
-function drawPress(){
-  const svg=$("c-press");svg.innerHTML="";const H=W<600?90:110;size(svg,H);const top=6,bot=22,d=S.data.m[S.model],o=S.data.m[other(S.model)],[a,b]=view();
-  const ps=[...d.pressure_msl.slice(a,b+1),...o.pressure_msl.slice(a,b+1)].filter(v=>v!=null);if(!ps.length)return;
-  const pmin=Math.min(Math.floor(Math.min(...ps)/5)*5,1005),pmax=Math.max(Math.ceil(Math.max(...ps)/5)*5,1025);
-  const P=v=>top+(H-top-bot)*(1-(v-pmin)/(pmax-pmin));
-  if(pmax>1020)el("rect",{x:L,y:top,width:R-L,height:P(1020)-top,fill:"var(--go-bg)"},svg);
-  if(pmin<1005)el("rect",{x:L,y:P(1005),width:R-L,height:H-bot-P(1005),fill:"var(--no-bg)"},svg);
-  grid(svg,H,top,bot,true);
-  el("line",{x1:L,x2:R,y1:P(1013),y2:P(1013),stroke:"var(--muted)","stroke-width":1,"stroke-dasharray":"2 4",opacity:.7},svg);
-  const step=pmax-pmin>40?20:10,pt=[];for(let v=Math.ceil(pmin/step)*step;v<=pmax;v+=step)pt.push(v);axis(svg,pt,P,"l");
-  line(svg,o.pressure_msl,P,{stroke:"var(--alt)","stroke-width":1.2,"stroke-dasharray":"3 3",opacity:.7});
-  line(svg,d.pressure_msl,P,{stroke:"var(--press)","stroke-width":2.2});
   hover(svg,H,top,bot);
 }
 // Relative humidity from T and Td (Magnus formula, over water), in %
@@ -762,7 +747,7 @@ function render(suffix){
   $("m-gfs").setAttribute("aria-pressed",S.model==="gfs");$("m-ecmwf").setAttribute("aria-pressed",S.model==="ecmwf");
   $("leg-alt").textContent=`700 mb ${other(S.model).toUpperCase()}`;$("leg-alt2").textContent=`700 mb ${other(S.model).toUpperCase()} (autre modèle)`;
   document.querySelectorAll(".th-ok").forEach(e=>e.textContent=S.th.ok);document.querySelectorAll(".th-max").forEach(e=>e.textContent=S.th.max);
-  drawDays();drawWind();drawPress();drawHum();drawRH();drawSky();drawLinks();drawSyn();v3Update();
+  drawDays();drawWind();drawHum();drawRH();drawSky();drawLinks();drawSyn();v3Update();
 }
 
 // ---------- controls ----------
