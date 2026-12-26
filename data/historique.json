@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-01",
+  "updated": "2026-10-13",
   "note": "Comptes rendus terrain datés. type : sommet | mitige | retraite | tempete | conditions. precision : jour | infere. Ajouts à la main (posts @patagoniavertical, récits, bilans AAJ).",
   "events": [
     {"date":"2022-01-27","type":"sommet","peak":"Fitz Roy","route":"Afanassieff","note":"5 Chiliens au sommet ; vent fort prévu le lendemain, descente compliquée.","source":"Patagon Journal","url":"https://www.patagonjournal.com/index.php?option=com_content&view=article&id=4403:cinco-chilenos-hacen-cumbre-en-el-fitz-roy&catid=96:mountaineering&Itemid=273&lang=en","precision":"jour"},
@@ -23,6 +23,7 @@
     {"date":"2025-09-07","type":"sommet","peak":"Fitz Roy + Cerro Torre","route":"Casarotto ; Ragni (solo hivernal)","note":"Deux hivernales le même jour ; « zero wind » au sommet du Torre.","source":"Climbing / Colin Haley","url":"https://colinhaley.com/cerro-torre-winter-solo/","precision":"jour"},
     {"date":"2026-01-06","type":"sommet","peak":"Punta Herron + Torre Egger","route":"Espejo del viento","note":"Bivouac au sommet de l'Herron.","source":"Desnivel","url":"https://www.desnivel.com/alpinismo/fabian-buhl-tomas-y-pedro-odell-y-bauti-gregorini-ascienden-la-torre-egger/","precision":"jour"},
     {"date":"2026-01-07","type":"sommet","peak":"Fitz Roy","route":"Royal Flush","note":"Premier saut BASE depuis le sommet, météo favorable.","source":"Explorersweb","url":"https://explorersweb.com/first-base-jump-from-patagonias-fitz-roy/","precision":"jour"},
-    {"date":"2026-03-08","type":"mitige","peak":"Fitz Roy","route":"Pilar Este (1re en libre)","note":"Dernier jour dans le mauvais temps et sans visibilité.","source":"Explorersweb","url":"https://explorersweb.com/patagonia-first-free-climb-of-fitz-roys-east-pillar/","precision":"jour"}
+    {"date":"2026-03-08","type":"mitige","peak":"Fitz Roy","route":"Pilar Este (1re en libre)","note":"Dernier jour dans le mauvais temps et sans visibilité.","source":"Explorersweb","url":"https://explorersweb.com/patagonia-first-free-climb-of-fitz-roys-east-pillar/","precision":"jour"},
+    {"date":"2026-10-12","type":"sommet","peak":"Fitz Roy","route":"Supercanaleta","note":"Cordée chilienne (R. Andraca, D. Sáez Beros, J. Galleani), seule dans le massif ; photo d'un bivouac creusé dans la neige, neige abondante. Story Instagram, sommet non détaillé.","source":"@patagoniavertical","url":"https://www.instagram.com/patagoniavertical/","precision":"infere"}
   ]
 }

@@ -128,6 +128,9 @@ export async function mount(el, ctx) {
   const curSeason = +today.slice(0, 4) - (today.slice(5, 7) < "07" ? 1 : 0);
   let season = today.slice(5, 7) >= "07" && today.slice(5, 7) < "11" && seasons.includes(curSeason - 1) ? curSeason - 1 : curSeason;
   let sel = (events.length && events[events.length - 1].date) || addDays(today, -1);
+  // A report from the last four months wins: open the calendar on its season, not on last summer.
+  const seasonOf = k => +k.slice(0, 4) - (+k.slice(5, 7) < 7 ? 1 : 0);
+  if (events.length && sel >= addDays(today, -120) && seasons.includes(seasonOf(sel))) season = seasonOf(sel);
   const upcoming = Object.keys(days).filter(k => k >= today && days[k].g && days[k].g.fc && (verdict(k) || {}).v === 0).sort()[0];
 
   el.innerHTML = `
@@ -139,10 +142,11 @@ export async function mount(el, ctx) {
     </section>
     <section class="panel" id="h-up"></section>
     <section class="panel" id="h-day"></section>
+    <section class="panel" id="h-list"></section>
     <p class="h-note">Météo : archives de prévisions Open-Meteo (GFS depuis 2022, ECMWF depuis février 2024 ; neige estimée d'après les précipitations quand le 0 °C est sous 3000 m). Comptes rendus : ${events.length} ajoutés à la main (récits, presse, posts @patagoniavertical), mis à jour le ${ev.updated}.</p>`;
   const $ = id => el.querySelector("#" + id);
   $("h-season").value = season;
-  $("h-season").onchange = e => { season = +e.target.value; drawCal(); };
+  $("h-season").onchange = e => { season = +e.target.value; drawCal(); drawList(); };
 
   function drawCal() {
     const cal = $("h-cal"); let html = "";
@@ -193,6 +197,24 @@ export async function mount(el, ctx) {
     $("h-up").querySelectorAll("button[data-k]").forEach(x => x.onclick = () => { sel = x.dataset.k; season = +sel.slice(0, 4) - (+sel.slice(5, 7) < 7 ? 1 : 0); $("h-season").value = season; drawCal(); drawDay(); $("h-day").scrollIntoView({behavior: "smooth", block: "start"}); });
   }
 
-  drawCal(); drawUp(); drawDay();
-  return {refresh() { drawCal(); drawUp(); drawDay(); }};
+  // Reports of the displayed season, newest first, each with the verdict the app's rules give that day.
+  // The tally compares rules and ground truth: summits should fall on Bon/Limite days, retreats and storms on Non days.
+  function drawList() {
+    const inSeason = events.filter(e => seasonOf(e.date) === season).reverse();
+    const tally = {sommet: [0, 0], no: [0, 0]};
+    for (const e of events) {
+      const v = verdict(e.date); if (!v) continue;
+      if (e.type === "sommet") { tally.sommet[1]++; if (v.v < 2) tally.sommet[0]++; }
+      else if (e.type === "retraite" || e.type === "tempete") { tally.no[1]++; if (v.v === 2) tally.no[0]++; }
+    }
+    const row = e => { const t = TYPE[e.type] || TYPE.conditions, v = verdict(e.date);
+      return `<button class="h-li" data-k="${e.date}"><span class="h-an-d">${fmtDay(e.date)}</span><span class="h-ev ${t.cls}">${t.ico} ${t.txt}</span><span class="h-li-t"><b>${e.peak}</b>${e.route ? ", " + e.route : ""}</span>${v ? `<span class="h-badge ${CLS[v.v]}">${LBL[v.v]}</span>` : `<span class="h-an-d">pas de météo</span>`}</button>`; };
+    $("h-list").innerHTML = `<h2>Comptes rendus ${season}–${String(season + 1).slice(2)}</h2>
+      ${inSeason.length ? `<div class="h-lis">${inSeason.map(row).join("")}</div>` : `<p class="h-read">Aucun compte rendu cette saison.</p>`}
+      <p class="h-small">Règles contre terrain, toutes saisons : sommets tombés un jour Bon ou Limite ${tally.sommet[0]}/${tally.sommet[1]} · retraites et tempêtes tombées un jour Non ${tally.no[0]}/${tally.no[1]}. Les écarts sont les jours à regarder pour ajuster les seuils.</p>`;
+    $("h-list").querySelectorAll("button[data-k]").forEach(x => x.onclick = () => { sel = x.dataset.k; drawCal(); drawDay(); $("h-day").scrollIntoView({behavior: "smooth", block: "start"}); });
+  }
+
+  drawCal(); drawUp(); drawDay(); drawList();
+  return {refresh() { drawCal(); drawUp(); drawDay(); drawList(); }};
 }
